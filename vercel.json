@@ -5,11 +5,5 @@
       "maxDuration": 60,
       "includeFiles": "{webapp/**,portfolio_data/**}"
     }
-  },
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/api/index.py"
-    }
-  ]
+  }
 }

@@ -14,6 +14,7 @@ flagged_threads_report.csv
 webapp/guestbook.db
 webapp/.media_cache.json
 webapp/static/sprites_alt
+portfolio_data/_originals_backup
 train_colab_a100_bf16.ipynb
 train_local_5070ti.py
 chat_and_eval.py
