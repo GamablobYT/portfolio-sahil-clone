@@ -32,6 +32,8 @@
     lightboxIndex: 0,
     lightboxCircleMode: false,
     toastTimer: null,
+    appMode: "mock",
+    gpuWarm: true,
   };
 
   // Bumped v3 cache key to invalidate old movie/TV matches (Welcome 2007, Om Shanti Om)
@@ -97,7 +99,12 @@
     welcomeChips: document.getElementById("welcome-chips"),
     chatStream: document.getElementById("chat-stream"),
 
+    quickRailWrap: document.getElementById("quick-rail-wrap"),
     quickRail: document.getElementById("quick-rail"),
+    quickRailPrev: document.getElementById("quick-rail-prev"),
+    quickRailNext: document.getElementById("quick-rail-next"),
+    coldStartBanner: document.getElementById("cold-start-banner"),
+    coldStartTimer: document.getElementById("cold-start-timer"),
     chatForm: document.getElementById("chat-form"),
     chatInput: document.getElementById("chat-input"),
     btnSend: document.getElementById("btn-send"),
@@ -326,6 +333,14 @@
     return null;
   }
 
+  const INTERACTIVE_WAIT_TOOLS = new Set([
+    "create_date_invite",
+    "open_guestbook",
+    "ping_sahil",
+    "play_turing",
+    "compare_lora",
+  ]);
+
   dom.kbNavList?.querySelectorAll("[data-tool]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const tool = btn.getAttribute("data-tool");
@@ -340,7 +355,11 @@
       }
       setActiveSidebarItem(kbId);
       closeMobileSidebar();
-      sendTurn([label], tool, args);
+      const isInteractiveWait = INTERACTIVE_WAIT_TOOLS.has(tool);
+      sendTurn([label], tool, args, {
+        silentUser: isInteractiveWait,
+        skipVoice: isInteractiveWait,
+      });
     });
   });
 
@@ -376,9 +395,12 @@
         }
       });
 
+      if (cfg.mode) {
+        state.appMode = cfg.mode;
+      }
       if (cfg.mode && dom.modeBadge) {
         dom.modeBadge.hidden = false;
-        if (cfg.mode === "gpu") {
+        if (cfg.mode === "gpu" || cfg.mode === "vllm") {
           dom.modeBadge.textContent = "LIVE LORA";
           dom.modeBadge.classList.add("is-gpu");
         } else {
@@ -446,6 +468,35 @@
       });
       dom.quickRail.appendChild(railBtn);
     });
+    requestAnimationFrame(updateQuickRailNav);
+  }
+
+  function updateQuickRailNav() {
+    const rail = dom.quickRail;
+    const wrap = dom.quickRailWrap;
+    if (!rail || !wrap || wrap.hidden) return;
+    const maxScroll = Math.max(0, rail.scrollWidth - rail.clientWidth);
+    const hasLeft = rail.scrollLeft > 4;
+    const hasRight = maxScroll - rail.scrollLeft > 4;
+    wrap.classList.toggle("has-left", hasLeft);
+    wrap.classList.toggle("has-right", hasRight);
+    if (dom.quickRailPrev) dom.quickRailPrev.hidden = !hasLeft;
+    if (dom.quickRailNext) dom.quickRailNext.hidden = !hasRight;
+  }
+
+  dom.quickRail?.addEventListener("scroll", updateQuickRailNav, { passive: true });
+  dom.quickRailPrev?.addEventListener("click", () => {
+    const rail = dom.quickRail;
+    if (!rail) return;
+    rail.scrollBy({ left: -Math.max(180, rail.clientWidth * 0.65), behavior: "smooth" });
+  });
+  dom.quickRailNext?.addEventListener("click", () => {
+    const rail = dom.quickRail;
+    if (!rail) return;
+    rail.scrollBy({ left: Math.max(180, rail.clientWidth * 0.65), behavior: "smooth" });
+  });
+  if (typeof ResizeObserver !== "undefined" && dom.quickRail) {
+    new ResizeObserver(updateQuickRailNav).observe(dom.quickRail);
   }
 
   // -------------------------------------------------------------------------
@@ -1849,6 +1900,10 @@
             if (badge) badge.textContent = "Minted";
             wireDateTicketTilt(wrap);
             bindCopy();
+            sendCardReaction(
+              `just minted a date pass for @${payload.target_username || rawHandle}`,
+              `[CARD INTERACTION — DATE PASS MINTED]\nThe visitor just entered @${payload.target_username || rawHandle} and minted their holographic date.sahil.gg Date Pass (${payload.invite_url || "https://date.sahil.gg"}). React playfully in 1-2 short casual bubbles (hype them up or tell them to open the link when ready). Do not invent facts.`
+            );
           } catch (err) {
             if (hint) {
               hint.textContent = err.message || "Enter a valid Instagram username.";
@@ -1924,6 +1979,10 @@
             statusEl.classList.remove("is-error");
             statusEl.hidden = false;
           }
+          sendCardReaction(
+            `just signed your guestbook as ${nameVal}`,
+            `[CARD INTERACTION — GUESTBOOK SIGNED]\nVisitor '${nameVal}'${handleVal ? ` (${handleVal})` : ""} just signed your guestbook with vibe '${activeVibe}' and left the note: "${msgVal.slice(0, 180)}". Thank them warmly and react naturally in 1-2 short casual bubbles to their name and note.`
+          );
         } catch (err) {
           if (statusEl) {
             statusEl.textContent = err.message || "Error saving note.";
@@ -2046,6 +2105,10 @@
             statusEl.classList.remove("is-error");
             statusEl.hidden = false;
           }
+          sendCardReaction(
+            `just sent a ping to real you`,
+            `[CARD INTERACTION — PING SENT TO REAL SAHIL]\nVisitor '${nameVal}' just sent a direct ping to real Sahil (reason: ${activeReason}) saying: "${msgVal.slice(0, 160)}". Briefly acknowledge in 1-2 casual bubbles that it got forwarded straight to real you.`
+          );
         } catch (err) {
           if (statusEl) {
             statusEl.textContent = err.message || "Error sending ping.";
@@ -2165,6 +2228,13 @@
                     }
                     loadNextRound();
                   });
+                }
+
+                if (isLast) {
+                  sendCardReaction(
+                    `just finished your turing test (${correctCount}/${totalRounds})`,
+                    `[CARD INTERACTION — TURING TEST FINISHED]\nThe visitor just finished all ${totalRounds} rounds of your Mini Turing Test! They spotted the real Sahil ${correctCount}/${totalRounds} times (your AI clone fooled them ${fooled}/${totalRounds} times). React playfully in 1-2 short casual bubbles — roast them a bit if your clone fooled them, or give props if they spotted you every time!`
+                  );
                 }
               });
             });
@@ -2372,10 +2442,21 @@
     };
   }
 
-  function showInlineError(message) {
+  function showInlineError(message, retryCallback = null, isColdStart = false) {
     const banner = document.createElement("div");
-    banner.className = "error-banner";
+    banner.className = isColdStart ? "error-banner is-cold-start" : "error-banner";
     banner.innerHTML = `<span>${esc(message)}</span>`;
+    if (typeof retryCallback === "function") {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-retry-inline";
+      btn.textContent = "Retry";
+      btn.addEventListener("click", () => {
+        banner.remove();
+        retryCallback();
+      });
+      banner.appendChild(btn);
+    }
     dom.chatStream.appendChild(banner);
     scrollToBottom(true);
   }
@@ -2383,24 +2464,59 @@
   // -------------------------------------------------------------------------
   // SSE Stream Consumption & Turn Orchestration (Synced to Pixel Sahil)
   // -------------------------------------------------------------------------
-  async function sendTurn(rawBubbles, premadeTool = null, premadeArgs = null) {
+  function sendCardReaction(promptText, eventContext) {
+    if (!promptText || !eventContext || state.isStreaming) return;
+    sendTurn([promptText], null, null, {
+      silentUser: true,
+      skipRouter: true,
+      cardEventContext: eventContext,
+    });
+  }
+
+  async function sendTurn(rawBubbles, premadeTool = null, premadeArgs = null, opts = {}) {
     const bubbles = rawBubbles.map((b) => b.trim()).filter(Boolean);
     if (!bubbles.length || state.isStreaming) return;
+
+    const silentUser = Boolean(opts.silentUser);
+    const skipRouter = Boolean(opts.skipRouter);
+    const skipVoice = Boolean(opts.skipVoice);
+    const cardEventContext = opts.cardEventContext || null;
 
     state.isStreaming = true;
     updateSendButtonState();
 
     if (!dom.welcomeView.hidden) {
       dom.welcomeView.hidden = true;
-      dom.quickRail.hidden = false;
+      if (dom.quickRailWrap) {
+        dom.quickRailWrap.hidden = false;
+        requestAnimationFrame(updateQuickRailNav);
+      }
     }
 
     const avatarCtrl = window.PixelSahil;
-    if (avatarCtrl) avatarCtrl.setMode("tools");
+    if (avatarCtrl) avatarCtrl.setMode(skipRouter ? "speaking" : "tools");
 
     const turnId = ++state.turnCounter;
-    const visitorWraps = appendVisitorBurst(bubbles, turnId);
-    const typing = createTypingIndicator(premadeTool ? "Loading card..." : "Reading...");
+    const visitorWraps = silentUser ? [] : appendVisitorBurst(bubbles, turnId);
+    const initialTypingLabel =
+      !state.gpuWarm && !skipVoice
+        ? "Waking up GPU (~1–2 min on cold start)..."
+        : skipRouter
+        ? "Typing..."
+        : premadeTool
+        ? "Loading card..."
+        : "Reading...";
+    const typing = createTypingIndicator(initialTypingLabel);
+
+    let receivedFirstToken = false;
+    const slowWaitTimer = !skipVoice
+      ? setTimeout(() => {
+          if (!receivedFirstToken && state.appMode === "vllm") {
+            typing.setStatus("GPU cold-starting (~1–2 min, hang tight)...");
+            startColdStartPolling();
+          }
+        }, 5500)
+      : null;
 
     let sahilGroup = null;
     const bubbleQueue = [];
@@ -2450,6 +2566,9 @@
           premade_tool: premadeTool,
           premade_args: premadeArgs,
           shown_cards: Array.from(state.shownCards),
+          skip_router: skipRouter,
+          skip_voice: skipVoice,
+          card_event_context: cardEventContext,
         }),
       });
 
@@ -2510,6 +2629,8 @@
               scrollToBottom(true);
             }
           } else if (eventName === "token") {
+            receivedFirstToken = true;
+            if (!state.gpuWarm) markGpuWarm(false);
             if (avatarCtrl && payload.text) {
               avatarCtrl.onToken(payload.text);
             }
@@ -2521,11 +2642,13 @@
               drainBubbleQueue();
             }
           } else if (eventName === "done") {
-            const userContent =
-              payload.user_turn_content || bubbles.map((b, i) => `[${i + 1}] ${b}`).join("\n");
-            state.history.push({ role: "user", content: userContent });
-            if (payload.raw_reply) {
-              state.history.push({ role: "assistant", content: payload.raw_reply });
+            if (!payload.skipped_voice) {
+              const userContent =
+                payload.user_turn_content || bubbles.map((b, i) => `[${i + 1}] ${b}`).join("\n");
+              state.history.push({ role: "user", content: userContent });
+              if (payload.raw_reply) {
+                state.history.push({ role: "assistant", content: payload.raw_reply });
+              }
             }
           } else if (eventName === "error") {
             showInlineError(payload.message || "Something went wrong generating a reply.");
@@ -2534,9 +2657,23 @@
       }
     } catch (err) {
       if (err.name !== "AbortError") {
-        showInlineError(`Connection issue: ${err.message}`);
+        const msg = String(err.message || "");
+        const looksCold =
+          state.appMode === "vllm" &&
+          (!state.gpuWarm || /504|502|503|timeout|failed to fetch|network/i.test(msg));
+        if (looksCold) {
+          startColdStartPolling();
+          showInlineError(
+            "Sahil's GPU is still cold-starting (~1–2 min on first boot). Hang tight until the banner clears, then hit Retry!",
+            () => sendTurn(bubbles, premadeTool, premadeArgs, opts),
+            true
+          );
+        } else {
+          showInlineError(`Connection issue: ${msg}`);
+        }
       }
     } finally {
+      if (slowWaitTimer) clearTimeout(slowWaitTimer);
       streamFinished = true;
       if (!queueDraining && bubbleQueue.length === 0) {
         resolveDrain();
@@ -2577,11 +2714,79 @@
   }
 
   let warmupSent = false;
+  let coldPollTimer = null;
+  let coldClockTimer = null;
+  let coldStartedAt = 0;
+
+  function formatElapsed(ms) {
+    const secs = Math.max(0, Math.floor(ms / 1000));
+    const m = Math.floor(secs / 60);
+    const s = String(secs % 60).padStart(2, "0");
+    return `${m}:${s}`;
+  }
+
+  function markGpuWarm(showReadyToast = true) {
+    const wasCold = !state.gpuWarm;
+    state.gpuWarm = true;
+    if (coldPollTimer) {
+      clearInterval(coldPollTimer);
+      coldPollTimer = null;
+    }
+    if (coldClockTimer) {
+      clearInterval(coldClockTimer);
+      coldClockTimer = null;
+    }
+    if (dom.coldStartBanner) dom.coldStartBanner.hidden = true;
+    if (wasCold && showReadyToast) {
+      showToast("GPU is warm — Sahil's clone is ready!");
+    }
+  }
+
+  async function pollWarmupOnce() {
+    try {
+      const res = await fetch("/api/warmup", { method: "POST" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.mode) state.appMode = data.mode;
+      if (data.warm) {
+        markGpuWarm(true);
+      } else if (data.mode === "vllm") {
+        startColdStartPolling();
+      }
+    } catch {
+      // Ignore transient network hiccups during polling
+    }
+  }
+
+  function startColdStartPolling() {
+    if (state.gpuWarm) {
+      state.gpuWarm = false;
+      coldStartedAt = Date.now();
+    }
+    if (!coldStartedAt) coldStartedAt = Date.now();
+    if (dom.coldStartBanner) dom.coldStartBanner.hidden = false;
+    if (dom.coldStartTimer) dom.coldStartTimer.textContent = formatElapsed(Date.now() - coldStartedAt);
+
+    if (!coldClockTimer) {
+      coldClockTimer = setInterval(() => {
+        const elapsed = Date.now() - coldStartedAt;
+        if (dom.coldStartTimer) dom.coldStartTimer.textContent = formatElapsed(elapsed);
+        // Stop polling after 4 minutes to avoid endless background requests
+        if (elapsed > 240_000) {
+          markGpuWarm(false);
+        }
+      }, 1000);
+    }
+    if (!coldPollTimer) {
+      coldPollTimer = setInterval(pollWarmupOnce, 7000);
+    }
+  }
+
   function triggerModalWarmup() {
     if (warmupSent) return;
     if (navigator.webdriver || document.visibilityState === "hidden") return;
     warmupSent = true;
-    fetch("/api/warmup", { method: "POST" }).catch(() => {});
+    pollWarmupOnce();
   }
 
   // Wake Modal GPU as soon as a real human visitor opens the site (link-preview bots never run JS!)
@@ -2629,7 +2834,7 @@
     state.turnCounter = 0;
     dom.chatStream.innerHTML = "";
     dom.welcomeView.hidden = false;
-    dom.quickRail.hidden = true;
+    if (dom.quickRailWrap) dom.quickRailWrap.hidden = true;
     dom.chatInput.value = "";
     autoResizeInput();
     dom.chatScroll.scrollTo({ top: 0, behavior: "smooth" });

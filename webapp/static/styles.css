@@ -2238,16 +2238,166 @@ body {
 
 .composer-inner { width: 100%; }
 
+.quick-rail-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-bottom: 9px;
+}
+
+.cold-start-banner {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 9px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  color: #fde68a;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.cold-start-banner[hidden] {
+  display: none;
+}
+
+.cold-start-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #f59e0b;
+  flex-shrink: 0;
+  animation: coldPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes coldPulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+.cold-start-text {
+  flex: 1;
+  color: var(--text-secondary);
+}
+
+.cold-start-text strong {
+  color: #fde68a;
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+.cold-start-timer {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: #fbbf24;
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+}
+
+.error-banner.is-cold-start {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: rgba(245, 158, 11, 0.09);
+  border-color: rgba(245, 158, 11, 0.32);
+  color: #fde68a;
+}
+
+.btn-retry-inline {
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.16);
+  color: #fef3c7;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-retry-inline:hover {
+  background: rgba(245, 158, 11, 0.28);
+}
+
+.quick-rail-wrap[hidden] {
+  display: none;
+}
+
 .quick-rail {
   display: flex;
   align-items: center;
   gap: 7px;
   overflow-x: auto;
-  padding-bottom: 9px;
+  scroll-behavior: smooth;
   scrollbar-width: none;
+  width: 100%;
+  padding-right: 28px;
+}
+
+.quick-rail-wrap.has-left .quick-rail {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 100%);
+}
+
+.quick-rail-wrap.has-right .quick-rail {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 40px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 40px), transparent 100%);
+}
+
+.quick-rail-wrap.has-left.has-right .quick-rail {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 calc(100% - 40px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 32px, #000 calc(100% - 40px), transparent 100%);
 }
 
 .quick-rail::-webkit-scrollbar { display: none; }
+
+.quick-rail-arrow {
+  position: absolute;
+  top: calc(50% - 4.5px);
+  transform: translateY(-50%);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(20, 22, 28, 0.92);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.quick-rail-arrow[hidden] {
+  display: none;
+}
+
+.quick-rail-arrow:hover {
+  background: var(--surface-hover);
+  border-color: var(--accent-border);
+}
+
+.quick-rail-prev { left: 0; }
+.quick-rail-next { right: 0; }
+
+@media (max-width: 680px) {
+  .quick-rail {
+    gap: 6px;
+    padding-right: 32px;
+  }
+  .quick-rail-btn {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+}
 
 .quick-rail-btn {
   display: inline-flex;
@@ -3557,5 +3707,18 @@ body {
   .diff-grid,
   .turing-options {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Prevent iOS Safari auto-zoom on input focus (triggers whenever font-size < 16px) */
+@media (max-width: 960px), (pointer: coarse) {
+  input,
+  textarea,
+  select,
+  .composer-input,
+  .date-input,
+  .gb-input,
+  .ping-textarea {
+    font-size: 16px !important;
   }
 }

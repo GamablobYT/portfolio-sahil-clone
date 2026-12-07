@@ -42,8 +42,19 @@ _IMG_MAGIC: dict[str, tuple[bytes, ...]] = {
     "image/gif": (b"GIF87a", b"GIF89a"),
 }
 
-DATE_BRIDGE_URL = os.environ.get("DATE_BRIDGE_URL", "https://date.sahil.gg").rstrip("/")
-DATE_BRIDGE_SECRET = os.environ.get("DATE_BRIDGE_SECRET", "local-clone-bridge-dev")
+def _normalize_base_url(raw: str | None, default: str) -> str:
+    """Clean accidental double-pasted URLs like 'https://a.comhttps://a.com'."""
+    val = (raw or "").strip()
+    if not val:
+        return default
+    parts = [p.strip() for p in re.split(r"(?=https?://)", val, flags=re.IGNORECASE) if p.strip()]
+    if parts:
+        return parts[0].rstrip("/")
+    return val.rstrip("/")
+
+
+DATE_BRIDGE_URL = _normalize_base_url(os.environ.get("DATE_BRIDGE_URL"), "https://date.sahil.gg")
+DATE_BRIDGE_SECRET = (os.environ.get("DATE_BRIDGE_SECRET") or "local-clone-bridge-dev").strip()
 
 TOOL_STATUS_MESSAGES: dict[str, str] = {
     "get_bio": "Pulling up Sahil's bio...",
@@ -642,31 +653,37 @@ def fetch_instagram_public_avatar(username: str) -> tuple[bytes | None, str | No
     clean = (username or "").lower().strip().lstrip("@")
     if not _IG_USERNAME_RE.fullmatch(clean):
         return None, None
-    try:
-        req = urllib.request.Request(
-            f"https://www.instagram.com/{clean}/",
-            headers={
-                "User-Agent": "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)",
-                "Accept-Language": "en-US,en;q=0.9",
-            },
-        )
-        html_txt = _urlopen_with_clock_fallback(req, timeout=5.0).decode("utf-8", errors="ignore")
-        match = _OG_IMAGE_RE.search(html_txt)
-        if not match:
-            return None, None
-        img_url = html_lib.unescape(match.group(1) or match.group(2) or "").strip()
-        if not img_url.startswith(("https://", "http://")):
-            return None, None
-        if "static.cdninstagram.com" in img_url and "rsrc.php" in img_url:
-            return None, None
-        img_req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
-        raw = _urlopen_with_clock_fallback(img_req, timeout=5.0)
-        mime = _detect_image_mime(raw)
-        if not mime:
-            return None, None
-        return raw, mime
-    except Exception:
-        return None, None
+
+    user_agents = [
+        "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+        "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)",
+    ]
+    for ua in user_agents:
+        try:
+            req = urllib.request.Request(
+                f"https://www.instagram.com/{clean}/",
+                headers={
+                    "User-Agent": ua,
+                    "Accept-Language": "en-US,en;q=0.9",
+                },
+            )
+            html_txt = _urlopen_with_clock_fallback(req, timeout=4.5).decode("utf-8", errors="ignore")
+            match = _OG_IMAGE_RE.search(html_txt)
+            if not match:
+                continue
+            img_url = html_lib.unescape(match.group(1) or match.group(2) or "").strip()
+            if not img_url.startswith(("https://", "http://")):
+                continue
+            if "static.cdninstagram.com" in img_url and "rsrc.php" in img_url:
+                continue
+            img_req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
+            raw = _urlopen_with_clock_fallback(img_req, timeout=4.5)
+            mime = _detect_image_mime(raw)
+            if mime:
+                return raw, mime
+        except Exception:
+            continue
+    return None, None
 
 
 def render_pixel_avatar_svg(username: str) -> str:
@@ -732,11 +749,13 @@ def mint_date_invite_via_bridge(
     if avatar_data_url:
         bridge_payload["avatar_image"] = avatar_data_url
 
-    invite_url = f"{DATE_BRIDGE_URL}/?u={urllib.parse.quote(clean, safe='')}"
+    base_url = _normalize_base_url(os.environ.get("DATE_BRIDGE_URL"), DATE_BRIDGE_URL)
+    invite_url = f"{base_url}/?u={urllib.parse.quote(clean, safe='')}"
+    avatar_preview_url = avatar_data_url or pixel_data_url
     avatar_source = "instagram_snapshot" if avatar_data_url else "pixel_fallback"
     bridge_mode = "preview"
 
-    bridge_endpoint = f"{DATE_BRIDGE_URL}/api/internal/clone-invite/"
+    bridge_endpoint = f"{base_url}/api/internal/clone-invite/"
     if DATE_BRIDGE_SECRET:
         try:
             req = urllib.request.Request(
@@ -752,7 +771,19 @@ def mint_date_invite_via_bridge(
             resp_bytes = _urlopen_with_clock_fallback(req, timeout=6.0)
             parsed = json.loads(resp_bytes.decode("utf-8", errors="replace"))
             if isinstance(parsed, dict) and parsed.get("invite_url"):
-                invite_url = str(parsed["invite_url"])
+                raw_inv = str(parsed["invite_url"]).strip()
+                if raw_inv.startswith(("http://", "https://")):
+                    invite_url = raw_inv
+                elif raw_inv.startswith("/"):
+                    invite_url = f"{base_url}{raw_inv}"
+                else:
+                    invite_url = f"{base_url}/{raw_inv}"
+                if parsed.get("avatar_url") and not avatar_data_url:
+                    bridge_av = str(parsed["avatar_url"]).strip()
+                    avatar_preview_url = (
+                        bridge_av if bridge_av.startswith(("http://", "https://", "data:"))
+                        else f"{base_url}/{bridge_av.lstrip('/')}"
+                    )
                 avatar_source = str(parsed.get("avatar_source") or avatar_source)
                 bridge_mode = "live"
         except Exception:
@@ -764,7 +795,7 @@ def mint_date_invite_via_bridge(
         "target_username": clean,
         "sahil_username": "gamablobyt",
         "sahil_avatar_url": resolve_photo_url("photos/me_main.jfif") or "",
-        "avatar_preview_url": avatar_data_url or pixel_data_url,
+        "avatar_preview_url": avatar_preview_url,
         "avatar_source": avatar_source,
         "invite_url": invite_url,
         "suggested_activity": (suggested_activity or "").strip(),

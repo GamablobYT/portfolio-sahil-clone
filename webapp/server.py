@@ -374,46 +374,60 @@ class MockEngine:
         low = " ".join(bubbles).lower()
         target_idx = len(bubbles)
 
+        if context_text and context_text.lstrip().startswith("[CARD INTERACTION"):
+            ctx_up = context_text.upper()
+            if "DATE PASS MINTED" in ctx_up:
+                return "oh bet date pass locked in 😏\nopen that date.sahil.gg link whenever yoo're ready"
+            if "GUESTBOOK SIGNED" in ctx_up:
+                return "ayy appreciate you signing the guestbook fr\ngonna go read that later lol"
+            if "PING SENT" in ctx_up:
+                return "sent it straight to real me\nhe'll check it whenever he's off his phone lol"
+            if "TURING TEST FINISHED" in ctx_up:
+                if "FOOLED THEM 0/" in ctx_up:
+                    return "wait you actually spotted real me every single round??\nokay respect you know my texting style too well 😭"
+                return "lmaooo my clone actually got you\ni told you the lora picks up my vibe fr 💀"
+            return "niceee saw that 👀"
+
         if "create_date_invite" in executed_tools:
             if "Minted a unique holographic Date Pass" in (context_text or ""):
                 return (
                     f"[react {target_idx}: 🥴]\n"
                     "minted yor holographic date pass above :0\n"
-                    "copy the link or pop it open on date.sahil.gg whenever u wanna plan something"
+                    "copy the link or pop it open on date.sahil.gg whenever yoo wanna plan something"
                 )
             return (
                 "drop yor instagram @handle in the date pass card above :0\n"
-                "i'll mint u a unique holographic date.sahil.gg link right here"
+                "i'll mint yoo a unique holographic date.sahil.gg link right here"
             )
         if "inspect_pipeline" in executed_tools:
             return (
                 "threw the live 2-stage xray above :0\n"
-                "stage 1 disables mai lora so base gemma 4 routes json tools + reactions cleanly, then stage 2 flips mai lora back on to text laik me"
+                "stage 1 disables my lora so base gemma 4 routes json tools + reactions cleanly, then stage 2 flips my lora back on to text like me"
             )
         if "open_guestbook" in executed_tools:
             return (
                 "guestbook is open right above!\n"
-                "drop yor name + a note (saved straight to sqlite rn, moving to neon soon)"
+                "drop yor name + a note (saved straight to neon postgres)"
             )
         if "compare_lora" in executed_tools:
             return (
                 "try any prompt in the split card above :0\n"
-                "left is un-finetuned base gemma 4, right is mai lora — u'll see the difference immediateli"
+                "left is un-finetuned base gemma 4, right is my lora — you'll see the difference immediately"
             )
         if "ping_sahil" in executed_tools:
             return (
                 "dropped the direct ping card above!\n"
-                "fill that in and it'll ping real sahil (and u can attach a quick summary of our chat too)"
+                "fill that in and it'll ping real sahil (and yoo can attach a quick summary of our chat too)"
             )
         if "play_turing" in executed_tools:
             return (
-                "alr let's see if u can actually tell real me apart from the clone :0\n"
+                "alr let's see if yoo can actually tell real me apart from the clone :0\n"
                 "3 quick rounds above, no cheating"
             )
         if "get_photos" in executed_tools:
             return (
                 f"[react {target_idx}: 🥴]\n"
-                "here u go lmao\n"
+                "here yoo go lmao\n"
                 "pls look at the instagram pfp one\n"
                 "it looks so goofy when it's cropped in a circle 😭\n"
                 "and yeah i genuinely wore that bear onesie to college"
@@ -424,12 +438,12 @@ class MockEngine:
                     f"[react {target_idx}: 🔥]\n"
                     "far lantern is my baby fr\n"
                     "been grinding on it for months — full weather effects, minigames, turn based combat, 2d world, all of it\n"
-                    "u can literally preview it right above or toggle over to the interactive tutorial"
+                    "you can literally preview it right above or toggle over to the interactive tutorial"
                 )
             if "deploy button" in low or "deploybutton" in low:
                 return (
                     "deploy button is basically so vibe coders stop burning tokens just trying to ship their app\n"
-                    "once u onboard a repo it drops u into a 3d rocket launch thing lmao\n"
+                    "once you onboard a repo it drops you into a 3d rocket launch thing lmao\n"
                     "dealing with every weird folder structure & stack combo nearly fried my brain tho"
                 )
             return (
@@ -437,7 +451,7 @@ class MockEngine:
                 "dropped my main 3 right above\n"
                 "far lantern has a live preview + tutorial right in the card — actually feels like a real game not just a text box\n"
                 "and this whole chat clone itself was way harder to clean than i thought lol\n"
-                "click around or ask if u wanna hear the lore"
+                "click around or ask if you wanna hear the lore"
             )
         if "get_bio" in executed_tools:
             return (
@@ -488,12 +502,12 @@ class MockEngine:
                 f"[react {target_idx}: 😈]\n"
                 "heavy into kpop, horror, anime, gaming, and wanting to go on random adventures\n"
                 "fun fact i was full delulu in 2020 and literally auditioned for bighit (now hybe — ass rebranding)\n"
-                "also if u hate corporate buzzwords we'll get along great"
+                "also if you hate corporate buzzwords we'll get along great"
             )
         if "get_contact" in executed_tools:
             return (
                 "instagram is honestly the fastest way to catch me\n"
-                "x or email works great too — dropped both my emails above so u can just click copy\n"
+                "x or email works great too — dropped both my emails above so you can just click copy\n"
                 "i check linkedin way less often fair warning lol"
             )
 
@@ -501,14 +515,14 @@ class MockEngine:
             return (
                 f"[react {target_idx}: 👋]\n"
                 "yooo what's good\n"
-                "u can ask me about my projects, experience, photos, or just chat normally"
+                "you can ask me about my projects, experience, photos, or just chat normally"
             )
         if len(bubbles) > 1:
             return (
                 f"[react 1: 😂]\n"
                 "bro sent a whole burst\n"
                 "respect honestly that's literally how i text too\n"
-                "what's on ur mind — wanna see what i'm building or just yapping?"
+                "what's on your mind — wanna see what i'm building or just yapping?"
             )
         return (
             "haha fair enough\n"
@@ -747,11 +761,18 @@ class QwenLoRAEngine:
         # Stronger turn-local grounding cue (NOT persisted to visible chat history!)
         if has_context:
             card_labels = ", ".join(executed_labels or executed_tools or ["portfolio"])
-            if cards_just_shown:
+            if (context_text or "").lstrip().startswith("[CARD INTERACTION"):
+                formatted_user = (
+                    f"{formatted_user}\n"
+                    "(Note to Sahil: The visitor just completed an interactive card action described in <context>. "
+                    "React naturally in 1-2 short casual bubbles directly to what they just did. "
+                    "Do NOT invent any facts not in <context>.)"
+                )
+            elif cards_just_shown:
                 formatted_user = (
                     f"{formatted_user}\n"
                     f"(Note to Sahil: The portfolio UI just displayed your {card_labels} card to the visitor "
-                    "with the exact info in <context>. Briefly acknowledge that it's shown—like 'here u go'—"
+                    "with the exact info in <context>. Briefly acknowledge that it's shown, "
                     "comment naturally on 1-2 specific items from <context>, and optionally ask them a short "
                     "follow-up question. Do NOT invent any companies, shows, games, or facts not in <context>.)"
                 )
@@ -759,8 +780,8 @@ class QwenLoRAEngine:
                 formatted_user = (
                     f"{formatted_user}\n"
                     f"(Note to Sahil: The visitor already saw your {card_labels} card earlier in this chat. "
-                    "Continue chatting naturally using ONLY the facts in <context> without repeating 'here u go' "
-                    "or re-introducing the card. Do NOT invent any companies, shows, games, or facts not in <context>.)"
+                    "Continue chatting naturally using ONLY the facts in <context> without re-introducing the card. "
+                    "Do NOT invent any companies, shows, games, or facts not in <context>.)"
                 )
         messages.append({"role": "user", "content": formatted_user})
 
@@ -1037,11 +1058,18 @@ class RemoteModalEngine:
         formatted_user = format_user_bubbles(bubbles)
         if has_context:
             card_labels = ", ".join(executed_labels or executed_tools or ["portfolio"])
-            if cards_just_shown:
+            if (context_text or "").lstrip().startswith("[CARD INTERACTION"):
+                formatted_user = (
+                    f"{formatted_user}\n"
+                    "(Note to Sahil: The visitor just completed an interactive card action described in <context>. "
+                    "React naturally in 1-2 short casual bubbles directly to what they just did. "
+                    "Do NOT invent any facts not in <context>.)"
+                )
+            elif cards_just_shown:
                 formatted_user = (
                     f"{formatted_user}\n"
                     f"(Note to Sahil: The portfolio UI just displayed your {card_labels} card to the visitor "
-                    "with the exact info in <context>. Briefly acknowledge that it's shown—like 'here u go'—"
+                    "with the exact info in <context>. Briefly acknowledge that it's shown, "
                     "comment naturally on 1-2 specific items from <context>, and optionally ask them a short "
                     "follow-up question. Do NOT invent any companies, shows, games, or facts not in <context>.)"
                 )
@@ -1049,8 +1077,8 @@ class RemoteModalEngine:
                 formatted_user = (
                     f"{formatted_user}\n"
                     f"(Note to Sahil: The visitor already saw your {card_labels} card earlier in this chat. "
-                    "Continue chatting naturally using ONLY the facts in <context> without repeating 'here u go' "
-                    "or re-introducing the card. Do NOT invent any companies, shows, games, or facts not in <context>.)"
+                    "Continue chatting naturally using ONLY the facts in <context> without re-introducing the card. "
+                    "Do NOT invent any companies, shows, games, or facts not in <context>.)"
                 )
         messages.append({"role": "user", "content": formatted_user})
 
@@ -1532,6 +1560,9 @@ class ChatRequest(BaseModel):
     premade_tool: str | None = None
     premade_args: dict[str, Any] | None = None
     shown_cards: list[str] = Field(default_factory=list)
+    skip_router: bool = False
+    card_event_context: str | None = None
+    skip_voice: bool = False
 
 
 class GuestbookCreateRequest(BaseModel):
@@ -1570,6 +1601,16 @@ _ALWAYS_EMIT_CARD_TYPES = {
     "lora_diff",
     "ping_sahil",
     "turing_test",
+}
+
+# Deterministic sidebar clicks on these interactive cards show the card immediately and
+# wait for the visitor to complete the interaction before triggering a clone reaction.
+_INTERACTIVE_WAIT_TOOLS = {
+    "create_date_invite",
+    "open_guestbook",
+    "ping_sahil",
+    "play_turing",
+    "compare_lora",
 }
 
 
@@ -1771,8 +1812,10 @@ def create_app(
                 router_reaction: dict[str, Any] | None = None
                 stage1_t0 = time.perf_counter()
 
-                # ---- STAGE 1: Tool & Reaction Router (or direct premade_tool bypass) ----
-                if req.premade_tool and req.premade_tool in tools.TOOL_REGISTRY:
+                # ---- STAGE 1: Tool & Reaction Router (or direct premade_tool / card-event bypass) ----
+                if req.skip_router:
+                    tool_calls = []
+                elif req.premade_tool and req.premade_tool in tools.TOOL_REGISTRY:
                     premade_args = req.premade_args or {}
                     if req.premade_tool == "get_vibe":
                         sec = tools.normalize_vibe_section(premade_args.get("section"))
@@ -1864,8 +1907,30 @@ def create_app(
                                 },
                             )
 
+                # If the visitor opened an interactive card via a deterministic button, show the card
+                # immediately and wait for them to complete it instead of firing Stage 2 prematurely.
+                is_wait_interactive = (
+                    req.skip_voice
+                    or (
+                        req.premade_tool in _INTERACTIVE_WAIT_TOOLS
+                        and not (req.premade_tool == "create_date_invite" and (req.premade_args or {}).get("instagram_username"))
+                    )
+                )
+                if is_wait_interactive and emitted_any_card:
+                    yield sse_event(
+                        "done",
+                        {
+                            "raw_reply": "",
+                            "user_turn_content": formatted_user,
+                            "skipped_voice": True,
+                        },
+                    )
+                    return
+
                 # ---- STAGE 2: Live Token-Streaming Voice LoRA ----
                 yield sse_event("status", {"text": "Typing..."})
+                if req.card_event_context and req.card_event_context.strip():
+                    context_chunks.insert(0, req.card_event_context.strip())
                 combined_context = "\n\n".join(context_chunks) if context_chunks else None
 
                 loop = asyncio.get_running_loop()

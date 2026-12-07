@@ -297,10 +297,27 @@
         </div>
       </main>
 
-      <!-- Bottom Composer Dock (Subtle Dark Quick Chips + Clean Input Bar) -->
+      <!-- Bottom Composer Dock (Cold-Start Notice + Quick Chips + Clean Input Bar) -->
       <footer class="composer-dock">
         <div class="composer-inner">
-          <div id="quick-rail" class="quick-rail" hidden aria-label="Quick prompts"></div>
+          <div id="cold-start-banner" class="cold-start-banner" role="status" aria-live="polite" hidden>
+            <span class="cold-start-dot" aria-hidden="true"></span>
+            <span class="cold-start-text">
+              <strong>Waking up Sahil's GPU clone…</strong>
+              Cold starts take ~2 min while the model loads. You can still open sidebar cards &amp; widgets while it boots!
+            </span>
+            <span id="cold-start-timer" class="cold-start-timer">0:00</span>
+          </div>
+
+          <div id="quick-rail-wrap" class="quick-rail-wrap" hidden>
+            <button id="quick-rail-prev" class="quick-rail-arrow quick-rail-prev" type="button" aria-label="Scroll prompts left" hidden>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <div id="quick-rail" class="quick-rail" aria-label="Quick prompts"></div>
+            <button id="quick-rail-next" class="quick-rail-arrow quick-rail-next" type="button" aria-label="Scroll prompts right" hidden>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
 
           <form id="chat-form" class="composer-box" autocomplete="off">
             <textarea
