@@ -1,0 +1,47 @@
+# =========================================================================
+# Privacy & Artifacts — NEVER commit private chats, datasets, weights, or DBs
+# =========================================================================
+
+# Private Instagram exports, thread summaries & fine-tuning datasets
+dataset/
+dataset_v2/
+threads_summary.csv
+flagged_threads_report.csv
+*.jsonl
+spot_check*.txt
+
+# Trained LoRA weights & model checkpoints (keep on private Modal Volume / private HF repo!)
+outputs/
+*.safetensors
+*.bin
+*.pt
+*.gguf
+
+# Local SQLite databases & runtime media caches
+webapp/guestbook.db
+webapp/guestbook.db-*
+webapp/.media_cache.json
+*.sqlite
+*.sqlite3
+*.db
+
+# Secrets & environment variables
+.env
+.env.*
+!.env.example
+
+# Python virtualenvs, caches & scratch scripts
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+testing.py
+
+# Backup alternate sprites & OS/editor clutter
+webapp/static/sprites_alt/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

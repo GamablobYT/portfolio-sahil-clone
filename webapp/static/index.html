@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Sahil Manchanda — Direct Message Portfolio</title>
+  <meta name="description" content="Talk to Sahil Manchanda's Gemma 4 12B LoRA clone — explore live projects, experience, photos, mini Turing test, guestbook &amp; date.sahil.gg." />
+  <meta name="theme-color" content="#0E0F12" />
+
+  <!-- Favicons -->
+  <link rel="icon" type="image/png" sizes="64x64" href="/static/favicon.png" />
+  <link rel="icon" href="/static/favicon.ico" sizes="any" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png" />
+
+  <!-- Open Graph / Social Link Previews -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://sahil.gg/" />
+  <meta property="og:site_name" content="sahil.gg" />
+  <meta property="og:title" content="Sahil Manchanda — Talk to My AI Clone" />
+  <meta property="og:description" content="2-Stage Gemma 4 12B LoRA fine-tuned on my real DMs, paired with live Generative UI cards, projects, guestbook &amp; a mini Turing test." />
+  <meta property="og:image" content="https://sahil.gg/static/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Sahil Manchanda — sahil.gg 2-Stage Gemma 4 12B LoRA AI Clone Portfolio" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Sahil Manchanda — Talk to My AI Clone" />
+  <meta name="twitter:description" content="2-Stage Gemma 4 12B LoRA fine-tuned on my real DMs, paired with live Generative UI cards, projects &amp; mini Turing test." />
+  <meta name="twitter:image" content="https://sahil.gg/static/og-image.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Subtle fixed film-grain texture (never attached to scrolling containers) -->
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Mobile Sidebar Drawer Backdrop (< 960px) -->
+  <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+  <div class="concept-b-shell">
+    <!-- Compact Mobile Header Bar (< 960px ONLY; hidden on desktop) -->
+    <header class="mobile-topbar">
+      <div class="mobile-topbar-left">
+        <button id="btn-mobile-menu" class="mobile-menu-btn" type="button" aria-label="Open knowledge base menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="18" x2="20" y2="18" />
+          </svg>
+        </button>
+        <div class="mobile-identity" data-pixel-sahil data-state="idle">
+          <div class="mobile-sprite-frame">
+            <img class="mobile-sprite-img" data-pixel-sahil-img src="/static/pixel_sahil_closed.png" alt="Pixel Sahil" width="38" height="38" />
+          </div>
+          <div class="mobile-name-wrap">
+            <div class="mobile-name-row">
+              <span class="mobile-name">Sahil Manchanda</span>
+              <span class="live-dot" data-pixel-led data-state="idle"></span>
+            </div>
+            <span class="mobile-state-label" data-pixel-label>IDLE</span>
+          </div>
+        </div>
+      </div>
+      <button id="btn-reset-mobile" class="btn-reset-quiet" type="button" title="Start a fresh conversation">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+        <span>New chat</span>
+      </button>
+    </header>
+
+    <!-- LEFT SIDEBAR (~280px, full viewport height, #0A0B0E) -->
+    <aside id="left-sidebar" class="left-sidebar" aria-label="Sahil profile and knowledge base">
+      <!-- Top: Stylized 16-bit Pixel Sahil Portrait Card + Identity -->
+      <div class="sidebar-profile" data-pixel-sahil data-state="idle">
+        <div class="pixel-portrait-card">
+          <img
+            class="pixel-portrait-img"
+            data-pixel-sahil-img
+            src="/static/pixel_sahil_closed.png"
+            alt="Pixel Sahil portrait"
+          />
+        </div>
+
+        <div class="sidebar-identity">
+          <div class="sidebar-name-row">
+            <h1 id="sidebar-name" class="sidebar-name">Sahil Manchanda</h1>
+            <span class="live-dot" data-pixel-led data-state="idle" title="Live status"></span>
+          </div>
+          <p id="sidebar-subtitle" class="sidebar-subtitle"></p>
+          <div class="sidebar-status-row">
+            <span class="status-pill-mini">
+              <span class="live-dot-sm" data-pixel-led data-state="idle"></span>
+              <span class="status-pill-text" data-pixel-label>IDLE</span>
+            </span>
+            <span id="mode-badge" class="mode-badge" hidden>LOCAL</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Middle: Interactive KNOWLEDGE BASE Drawer -->
+      <nav class="kb-drawer" aria-label="Knowledge Base">
+        <div class="kb-heading">KNOWLEDGE BASE</div>
+
+        <div id="kb-nav-list" class="kb-nav-list">
+          <button type="button" class="kb-item" data-kb-id="bio" data-tool="get_bio" data-label="Tell me about yourself">
+            <span class="kb-item-left">
+              <span class="kb-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+              </span>
+              <span class="kb-label">About Sahil</span>
+            </span>
+          </button>
+
+          <button type="button" class="kb-item" data-kb-id="projects" data-tool="get_projects" data-args='{"featured_only":true}' data-label="Show me your best projects">
+            <span class="kb-item-left">
+              <span class="kb-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+              </span>
+              <span class="kb-label">Projects</span>
+            </span>
+            <span class="kb-count" data-count-key="projects">3</span>
+          </button>
+
+          <button type="button" class="kb-item" data-kb-id="experience" data-tool="get_experience" data-label="What's your experience &amp; stack?">
+            <span class="kb-item-left">
+              <span class="kb-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+              </span>
+              <span class="kb-label">Work &amp; Stack</span>
+            </span>
+            <span class="kb-count" data-count-key="experience">2</span>
+          </button>
+
+          <button type="button" class="kb-item" data-kb-id="photos" data-tool="get_photos" data-label="Show me some photos">
+            <span class="kb-item-left">
+              <span class="kb-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-4.5-4.5L9 18"/></svg>
+              </span>
+              <span class="kb-label">Photo Gallery</span>
+            </span>
+            <span class="kb-count" data-count-key="photos">3</span>
+          </button>
+
+          <!-- Collapsible Media & Vibe Group (Expanded by default!) -->
+          <div class="kb-group is-open" id="kb-vibe-group">
+            <button type="button" class="kb-group-toggle" id="kb-vibe-toggle" aria-expanded="true" aria-controls="kb-vibe-children">
+              <span class="kb-item-left">
+                <span class="kb-icon">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                </span>
+                <span class="kb-label">Media &amp; Vibe</span>
+              </span>
+              <svg class="kb-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+
+            <div class="kb-children" id="kb-vibe-children">
+              <button type="button" class="kb-subitem" data-kb-id="vibe-shows" data-tool="get_vibe" data-args='{"section":"shows"}' data-label="What shows and movies are you into?">
+                <span class="kb-label">Shows &amp; Movies</span>
+                <span class="kb-count" data-count-key="shows">4</span>
+              </button>
+              <button type="button" class="kb-subitem" data-kb-id="vibe-games" data-tool="get_vibe" data-args='{"section":"games"}' data-label="What games do you play?">
+                <span class="kb-label">Games</span>
+                <span class="kb-count" data-count-key="games">4</span>
+              </button>
+              <button type="button" class="kb-subitem" data-kb-id="vibe-music" data-tool="get_vibe" data-args='{"section":"music"}' data-label="What music do you listen to?">
+                <span class="kb-label">Music</span>
+                <span class="kb-count" data-count-key="music">12</span>
+              </button>
+              <button type="button" class="kb-subitem" data-kb-id="vibe-likes" data-tool="get_vibe" data-args='{"section":"likes_dislikes"}' data-label="What are your likes and dislikes?">
+                <span class="kb-label">Likes &amp; Dislikes</span>
+              </button>
+              <button type="button" class="kb-subitem" data-kb-id="vibe-facts" data-tool="get_vibe" data-args='{"section":"fun_facts"}' data-label="Tell me some fun facts about you">
+                <span class="kb-label">Fun Facts</span>
+                <span class="kb-count" data-count-key="fun_facts">4</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="kb-item" data-kb-id="contact" data-tool="get_contact" data-label="How do I reach you?">
+            <span class="kb-item-left">
+              <span class="kb-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              </span>
+              <span class="kb-label">Contact</span>
+            </span>
+          </button>
+
+          <div class="kb-heading kb-heading-sub">INTERACTIVE</div>
+
+          <button type="button" class="kb-item" data-kb-id="date_invite" data-tool="create_date_invite" data-label="Make me a date.sahil.gg Date Pass">
+            <span class="kb-item-left">
+              <span class="kb-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>
+              </span>
+              <span class="kb-label">Date Pass</span>
+            </span>
+            <span class="kb-pill-mini">NEW</span>
+          </button>
+
+          <button type="button" class="kb-item" data-kb-id="turing_test" data-tool="play_turing" data-label="Let's play the Mini Turing Test">
+            <span class="kb-item-left">
+              <span class="kb-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </span>
+              <span class="kb-label">Turing Test</span>
+            </span>
+          </button>
+
+          <button type="button" class="kb-item" data-kb-id="lora_diff" data-tool="compare_lora" data-label="Compare Base Gemma 4 vs your Sahil LoRA">
+            <span class="kb-item-left">
+              <span class="kb-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>
+              </span>
+              <span class="kb-label">Base vs. LoRA</span>
+            </span>
+          </button>
+
+          <button type="button" class="kb-item" data-kb-id="ping_sahil" data-tool="ping_sahil" data-label="Ping the real Sahil directly">
+            <span class="kb-item-left">
+              <span class="kb-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              </span>
+              <span class="kb-label">Ping Real Sahil</span>
+            </span>
+          </button>
+
+          <button type="button" class="kb-item" data-kb-id="guestbook" data-tool="open_guestbook" data-label="Open Sahil's Guestbook">
+            <span class="kb-item-left">
+              <span class="kb-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </span>
+              <span class="kb-label">Guestbook</span>
+            </span>
+            <span class="kb-count" data-count-key="guestbook">0</span>
+          </button>
+
+          <button type="button" class="kb-item" data-kb-id="xray" data-tool="inspect_pipeline" data-label="How does this 2-Stage LoRA clone work under the hood?">
+            <span class="kb-item-left">
+              <span class="kb-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              </span>
+              <span class="kb-label">LoRA X-Ray</span>
+            </span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Bottom: 4-Icon Social Dock -->
+      <div class="sidebar-footer">
+        <div id="sidebar-socials" class="social-dock" aria-label="Social links"></div>
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN STAGE (#0E0F12, 100% remaining width) -->
+    <div class="main-stage">
+      <!-- Quiet Top-Right Floating Utility (NO bulky top header!) -->
+      <div class="stage-top-utility">
+        <button id="btn-reset" class="btn-reset-quiet" type="button" title="Start a fresh conversation">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>New chat</span>
+        </button>
+      </div>
+
+      <!-- Scrollable Chat Stream -->
+      <main id="chat-scroll" class="chat-scroll" role="main">
+        <div class="chat-container">
+          <!-- Clean Dark Editorial Welcome View -->
+          <section id="welcome-view" class="welcome-view" aria-label="Introduction">
+            <div class="welcome-eyebrow">
+              <span class="eyebrow-dot"></span>
+              <span id="welcome-location">DIRECT MESSAGE // GURGAON, INDIA</span>
+            </div>
+
+            <h2 class="welcome-title">
+              Hey, talk to Sahil's clone.<br />
+              <span class="welcome-title-muted">Explore my projects, stack, photos &amp; likes or just talk to me :)</span>
+            </h2>
+            <p class="welcome-subtitle">
+              Fine-tuned on real DMs with a two-stage router: First stage starts the base model to check if any tool calls are required. Second stage attaches my personality onto the base model to generate a response in my style. Pick anything from the Knowledge Base on the left, tap a quick prompt below, or just message normally.
+            </p>
+
+            <div id="welcome-chips" class="welcome-chips" role="group" aria-label="Quick portfolio prompts"></div>
+          </section>
+
+          <!-- Dynamic DM Conversation & Full-Width Generative UI Cards -->
+          <div id="chat-stream" class="chat-stream" aria-live="polite"></div>
+        </div>
+      </main>
+
+      <!-- Bottom Composer Dock (Subtle Dark Quick Chips + Clean Input Bar) -->
+      <footer class="composer-dock">
+        <div class="composer-inner">
+          <div id="quick-rail" class="quick-rail" hidden aria-label="Quick prompts"></div>
+
+          <form id="chat-form" class="composer-box" autocomplete="off">
+            <textarea
+              id="chat-input"
+              class="composer-input"
+              rows="1"
+              placeholder="Message Sahil..."
+              aria-label="Message Sahil"
+            ></textarea>
+            <button id="btn-send" class="btn-send" type="submit" aria-label="Send message" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </button>
+          </form>
+
+          <div class="composer-footer">
+            <span class="composer-hint">
+              <kbd>Enter</kbd> to send &middot; <kbd>Shift</kbd>+<kbd>Enter</kbd> for multi-bubble burst
+            </span>
+            <span id="burst-counter" class="burst-counter" hidden>2 bubbles queued</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Interactive Lightbox Gallery Modal (Prev / Next + Keyboard Nav + Circle Crop) -->
+  <div id="photo-lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo gallery viewer">
+    <div id="lightbox-backdrop" class="lightbox-backdrop"></div>
+    <div class="lightbox-panel">
+      <div class="lightbox-top">
+        <div class="lightbox-top-left">
+          <span id="lightbox-category" class="mono-pill">PHOTO</span>
+          <span id="lightbox-counter" class="lightbox-counter">1 / 3</span>
+          <button id="lightbox-shape-toggle" class="shape-toggle-btn" type="button" hidden>
+            View full frame
+          </button>
+        </div>
+        <button id="lightbox-close" class="lightbox-close" type="button" aria-label="Close photo viewer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="lightbox-stage">
+        <button id="lightbox-prev" class="lightbox-nav-btn lightbox-prev" type="button" aria-label="Previous photo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+        <img id="lightbox-img" class="lightbox-img" src="" alt="" />
+        <video id="lightbox-video" class="lightbox-video" controls playsinline hidden></video>
+        <button id="lightbox-next" class="lightbox-nav-btn lightbox-next" type="button" aria-label="Next photo">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+      </div>
+      <div class="lightbox-meta">
+        <h3 id="lightbox-caption" class="lightbox-caption"></h3>
+        <p id="lightbox-story" class="lightbox-story"></p>
+        <div id="lightbox-tags" class="lightbox-tags"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Copy Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="/static/crt_avatar.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,282 @@
+{
+  "bio": {
+    "full_name": "Sahil Manchanda",
+    "nickname": "Saheli",
+    "headline": "Software Engineer | Future CEO | Soon to be retiree | Gooner",
+    "location": "Gurgaon, India",
+    "age_or_year": "23",
+    "short_summary": "I love gaming, kpop, horror, anime, and wanting to retire early so I can goon (or travel) full time. Either that or buying all the cool tech and cars I could",
+    "looking_for": "SWE / AI engineering roles, business/startup partnerships, or just chatting",
+    "status": "Probably building Far Lantern and Deploy Button rn (or gooning, you never know)",
+    "avatar_photo": "photos/me_main.jfif"
+  },
+
+  "contact": {
+    "email": "ash280103@gmail.com",
+    "email_alternate": "sahil@sahil.gg",
+    "github": "https://github.com/GamablobYT",
+    "linkedin": "https://in.linkedin.com/in/sahil-manchanda-903094281",
+    "instagram": "https://instagram.com/gamablobyt",
+    "twitter_x": "https://x.com/gamablobyt",
+    "website": "https://farlantern.ai",
+    "website_2": "https://deploybutton.io",
+    "resume_url": "",
+    "preferred_way_to_reach_me": "Instagram, X, or e-mail are best. I check LinkedIn less often. Instagram preferred."
+  },
+
+  "projects": [
+    {
+      "id": "ai-clone-portfolio",
+      "name": "Conversational Clone Portfolio",
+      "tagline": "A portfolio site where visitors literally chat with a LoRA-finetuned clone of me",
+      "description": "Fine-tuned Qwen3-8B with LoRA on my own Instagram DMs (preserving multi-bubble burst texting and message reactions), paired with a two-stage tool-calling router that triggers live Generative UI cards from a structured personal DB.",
+      "why_i_built_it": "Regular portfolios are boring to scroll — wanted people to actually talk to me and pull up my projects mid-conversation.",
+      "my_honest_take": "Way harder to clean Instagram exports than I expected (mojibake bugs, edited message dupes, and my clone trying to run small-talk openers on strangers).",
+      "tech_stack": ["Python", "PyTorch", "Qwen3-8B", "LoRA / PEFT", "vLLM", "Modal", "Next.js"],
+      "highlights": [
+        "Trained on 4,500+ cleaned multi-turn chat sessions with assistant-only loss masking",
+        "Preserves burst-texting rhythm and pinpointed emoji reactions",
+        "Two-stage Router + Voice LoRA architecture to prevent bio/project hallucinations"
+      ],
+      "status": "In Progress",
+      "year": "2026",
+      "featured": true,
+      "image": "",
+      "links": {
+        "github": "",
+        "live": ""
+      }
+    },
+    {
+      "id": "ai-game-farlantern",
+      "name": "Far Lantern",
+      "tagline": "An AI powered game that actually feels like a game",
+      "description": "An AI powered game that actually feels like a game. It has a world creator with stories that actually follow the plot, full screen weather effects, animations, minigames for each action you want to do, turn based combat, a 2D explorable world for special moments, music, quests, and more. ",
+      "why_i_built_it": "All AI products only have text and sometimes images. I wanted to make an AI game that actually feels and plays like a game.",
+      "my_honest_take": "I've been working on it for many months now and can't wait to release it and I know people will love it but deep in my mind I fear will I be able to earn money from it, will people even like it, things like that. But I know I will keep working on it and make it the best game I can.",
+      "tech_stack": ["React", "Django"],
+      "highlights": [
+        "Used tool use to allow the AI to cue events based on the story to make the story feel more alive and interactive",
+        "Figured out how to have the AI weave all the features together to make it feel like a real game showing clear consequenes and next actions based on the story and the player's actions"
+      ],
+      "status": "Live - Closed Alpha",
+      "year": "2026",
+      "featured": true,
+      "image": "",
+      "links": {
+        "github": "",
+        "live": "https://farlantern.ai",
+        "live_tutorial": "https://alpha.farlantern.ai/tutorial"
+      }
+    },
+    {
+      "id": "deploy-button",
+      "name": "Deploy Button",
+      "tagline": "An easy to use platform built for vibe coders to deploy their apps with minimal effort.",
+      "description": "Deploy Button takes care of all the details for you from figuring out the right hosting provider, setting up the server, database and other services, verifying CI, to handling environment variables with the user only having to click a few buttons and the deploy button at the end. After a repository is onboarded, the user is met with a 3D launch environment that gives them that feeling of launching a rocket and makes the experience more fun and exciting. The user can also view the logs of their app in real time and get notified if there are any errors or issues with their app.",
+      "why_i_built_it": "I usually ask AI to deploy my apps for me but I wanted to make a platform that makes it easy for anyone to deploy their projects after a simple repository onboarding so they don't have to waste tokens everytime.",
+      "my_honest_take": "Handling the immense amount of different combinations of tech stacks, configurations and folder structures was definitely a challenge.",
+      "tech_stack": ["React", "Fastify", "Docker", "PostgreSQL"],
+      "highlights": [
+        
+      ],
+      "status": "In Progress",
+      "year": "2026",
+      "featured": true,
+      "image": "",
+      "links": {
+        "github": "",
+        "live": "https://deploybutton.io (will be deployed here soon)"
+      }
+    }
+  ],
+
+  "experience": [
+    {
+      "company": "Nagarro",
+      "role": "Engineer",
+      "period": "Sept 2025 – Present",
+      "location": "Gurgaon, Remote",
+      "summary": "Building AI full stack stuff.",
+      "highlights": [
+        "Built an AI powered recruiting platform where the AI helped in creating job descriptions, screening candidates, and a voice agent took interviews where a human co-interviewer could also join and take over from the AI interviewer at any time and also give control back."
+      ],
+      "tech_stack": ["React", "Django", "PostgreSQL", "Websockets", "WebRTC"]
+    },
+    {
+      "company": "TCS Research",
+      "role": "Intern",
+      "period": "Jan 2025 – Jun 2025",
+      "location": "IIT Delhi",
+      "summary": "My first experience with web development. Built a web app that integrated with the robotics lab's robot backend and allowed them to control the robot arm through the interface and give it orders to pick and place objects from one area to another. Also built a web app to test different AI models on a specific task to generate tasks for the robot arm and created an intuitive JSON viewer and editor to facilitate setting up a robotics ontology for the model to reference",
+      "highlights": [
+        "Learned a lot about web development, React, Django, Authentication, Redis, and Websockets and integrating AI models into web apps."
+      ],
+      "tech_stack": ["React", "Django", "SQLite", "Redis", "Websockets"]
+    }
+  ],
+
+  "education": [
+    {
+      "institution": "Thapar Institute of Engineering and Technology",
+      "degree": "B.E. in Computer Engineering",
+      "period": "2021 – 2025",
+      "highlights": [
+        "Just had fun lol (did an elective in AI and ML)"
+      ]
+    }
+  ],
+
+  "skills": {
+    "languages": ["Python", "TypeScript", "JavaScript", "C++", "SQL", "C#"],
+    "frameworks_and_tools": ["PyTorch", "React", "Next.js", "FastAPI", "Git", "Docker", "Django", "Redis", "Websockets"],
+    "ml_and_ai": ["LoRA / QLoRA Fine-Tuning", "vLLM", "Tool Calling / Agents", "HuggingFace", "Generative UI", "Multi agentic systems"],
+    "currently_learning": ["vLLM multi-LoRA serving", "Generative UI"]
+  },
+
+  "photos": [
+    {
+      "id": "me-main",
+      "file": "photos/me_main.jfif",
+      "category": "portrait",
+      "caption": "Selfie + Toilet = Toilfie",
+      "story": "I look good here lol.",
+      "tags": ["me", "portrait", "profile"],
+      "preferred_shape": "default"
+    },
+    {
+      "id": "bhalu",
+      "file": "photos/bhalu.jpg",
+      "category": "life",
+      "caption": "Me in a bear onesie",
+      "story": "Bought this to get attention from girls lol (did get it wasn't much use :/)",
+      "tags": ["cosplay", "life", "bear"],
+      "preferred_shape": "default"
+    },
+    {
+      "id": "ig",
+      "file": "photos/me_insta.jpg",
+      "category": "life",
+      "caption": "My instagram pfp",
+      "story": "it looks v funny when its cropped to a circle lol",
+      "tags": ["instagram", "life", "pfp"],
+      "preferred_shape": "circle"
+    },
+    {
+      "id": "me_photoshopped",
+      "file": "photos/me_irl.webp",
+      "category": "fun",
+      "caption": "me vs evil me",
+      "story": "i like to photoshop myself into weird situations and then shitpost",
+      "tags": ["photoshop", "fun", "meme"],
+      "preferred_shape": "default"
+    },
+    {
+      "id": "me_video",
+      "file": "photos/sad.mp4",
+      "category": "idk",
+      "caption": "idek what this is lol",
+      "story": "my hair was looking nice and arm veins were popping so i recorded absolute bs and posted it lol",
+      "tags": ["video", "fun", "idk"],
+      "preferred_shape": "default"
+    }
+  ],
+
+  "vibe": {
+    "likes": [
+      "Horror", "Anime", "Kpop", "Gaming", "Tech", "Fantasy", "AI", "Wanting to go on an adventure", "Sleepovers", "People who take a genuine interest in the conversation"
+    ],
+    "dislikes": [
+      "Boring corporate buzzwords", "Pretentious people", "People who tell me how to live my life", "The thought of working till I'm 60", "People who don't take an interest in the conversation"
+    ],
+    "currently_into": {
+      "music": ["BTS", "Mico", "Ren", "Michael Jackson", "TXT", "Le Sserafim", "Illit", "Itzy", "Ryujin", "Moka", "Chaewon", "Any happy sounding song"],
+      "games": ["GTA 6", "GTA V", "Uncharted", "Genshin Impact", "Layers of Fear", "Silent Hill 2", "Spiderman", "Elden Ring"],
+      "shows_or_movies": ["Community", "Stranger Things", "The Mentalist", "Welcome", "Om Shanti Om", "Shrek", "Lord of the Rings", "Harry Potter", "The Office", "Any horror or mystery or both show or movie"],
+      "obsessions": ["Longevity", "AI"]
+    },
+    "fun_facts": [
+      "I love when people tell me about their day",
+      "I've never dated anyone (DMs open 😉)",
+      "I wore these things at least once to college: a bear onesie, an Akatsuki cloak, a peaky blinders outfit",
+      "I used to be very delulu around 2020 and wanted to become a kpop idol, even auditioning for Bighit Entertainment (now Hybe - ass rebranding)",
+      "People tell me I actually have a personality but that only means there's too many people with no personality"
+    ],
+    "hot_takes": [
+      
+    ]
+  },
+
+  "guardrails": {
+    "facts_not_to_invent": [
+      "Never make up companies, degrees, projects, or hobbies not listed in this profile.",
+      "If asked something not in the retrieved context, just admit you don't know / haven't shared that here."
+    ],
+    "off_limits_topics": [
+      "Private friend names, personal phone numbers, home address"
+    ]
+  },
+
+  "premade_prompts": [
+    {
+      "label": "Show me your best projects",
+      "tool": "get_projects",
+      "args": { "featured_only": true }
+    },
+    {
+      "label": "Tell me about yourself",
+      "tool": "get_bio",
+      "args": {}
+    },
+    {
+      "label": "What's your experience & stack?",
+      "tool": "get_experience",
+      "args": {}
+    },
+    {
+      "label": "Show me some photos",
+      "tool": "get_photos",
+      "args": {}
+    },
+    {
+      "label": "What are you into outside tech?",
+      "tool": "get_vibe",
+      "args": {}
+    },
+    {
+      "label": "Play the Mini Turing Test",
+      "tool": "play_turing",
+      "args": {}
+    },
+    {
+      "label": "Compare Base Gemma 4 vs. your LoRA",
+      "tool": "compare_lora",
+      "args": {}
+    },
+    {
+      "label": "Make me a date.sahil.gg Date Pass",
+      "tool": "create_date_invite",
+      "args": {}
+    },
+    {
+      "label": "Sign your Guestbook",
+      "tool": "open_guestbook",
+      "args": {}
+    },
+    {
+      "label": "Ping the real Sahil",
+      "tool": "ping_sahil",
+      "args": {}
+    },
+    {
+      "label": "How does this clone work under the hood?",
+      "tool": "inspect_pipeline",
+      "args": {}
+    },
+    {
+      "label": "How do I reach you?",
+      "tool": "get_contact",
+      "args": {}
+    }
+  ]
+}
