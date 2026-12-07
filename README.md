@@ -18,7 +18,7 @@ An interactive DM-style personal portfolio powered by a **single-GPU 2-Stage PEF
 # 1. Install dependencies (Python 3.12+)
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r webapp\requirements.txt
+pip install -r requirements_local.txt
 
 # 2. Fast UI test without GPU (mock mode)
 python webapp\server.py --mock
