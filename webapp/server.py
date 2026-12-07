@@ -970,15 +970,17 @@ class RemoteModalEngine:
         return str(msg.get("content") or "").strip()
 
     def warmup(self) -> bool:
+        """Send a short wakeup ping to Modal's /health (triggers container boot even if still starting)."""
         try:
             req = urllib.request.Request(
                 f"{self.endpoint_url}/health",
                 headers=self._headers(),
                 method="GET",
             )
-            with self._urlopen(req, timeout=15.0) as resp:
+            with self._urlopen(req, timeout=4.0) as resp:
                 return 200 <= getattr(resp, "status", 200) < 300
         except Exception:
+            # Timeout while Modal is cold-starting still successfully triggered the boot!
             return False
 
     def route_tools(
@@ -1653,9 +1655,11 @@ def create_app(
 
     @app.post("/api/warmup")
     async def warmup_endpoint() -> dict[str, Any]:
+        warm = True
         if isinstance(engine, RemoteModalEngine):
-            threading.Thread(target=engine.warmup, daemon=True).start()
-        return {"ok": True, "mode": engine.mode}
+            # Await briefly so Vercel doesn't freeze a background thread before Modal receives the wakeup!
+            warm = await asyncio.to_thread(engine.warmup)
+        return {"ok": True, "warm": warm, "mode": engine.mode}
 
     @app.get("/api/media")
     async def get_media(q: str, kind: str = "shows") -> dict[str, Any]:

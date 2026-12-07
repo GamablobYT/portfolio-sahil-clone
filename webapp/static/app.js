@@ -2577,11 +2577,16 @@
   }
 
   let warmupSent = false;
-  dom.chatInput.addEventListener("focus", () => {
+  function triggerModalWarmup() {
     if (warmupSent) return;
+    if (navigator.webdriver || document.visibilityState === "hidden") return;
     warmupSent = true;
     fetch("/api/warmup", { method: "POST" }).catch(() => {});
-  });
+  }
+
+  // Wake Modal GPU as soon as a real human visitor opens the site (link-preview bots never run JS!)
+  setTimeout(triggerModalWarmup, 400);
+  dom.chatInput.addEventListener("focus", triggerModalWarmup);
 
   dom.chatInput.addEventListener("input", autoResizeInput);
 

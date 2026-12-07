@@ -54,6 +54,7 @@ vllm_image = (
             "VLLM_CACHE_ROOT": VLLM_CACHE_VOL_PATH,
             "HF_HUB_ENABLE_HF_TRANSFER": "1",
             "VLLM_ALLOW_RUNTIME_LORA_UPDATING": "0",
+            "VLLM_USE_FLASHINFER_SAMPLER": "0",
         }
     )
 )
@@ -66,7 +67,7 @@ vol = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
     gpu="L4",
     volumes={"/vol": vol},
     secrets=[modal.Secret.from_name(SECRET_NAME)],
-    scaledown_window=300,
+    scaledown_window=180,
     timeout=600,
 )
 @modal.concurrent(max_inputs=32)
@@ -97,11 +98,14 @@ def serve_vllm() -> None:
         str(VLLM_PORT),
         "--quantization",
         "fp8",
+        "--enforce-eager",
         "--max-model-len",
         "4096",
         "--gpu-memory-utilization",
         "0.90",
         "--enable-prefix-caching",
+        "--limit-mm-per-prompt",
+        '{"image":0,"video":0,"audio":0}',
         "--enable-lora",
         "--max-lora-rank",
         "16",
