@@ -56,6 +56,16 @@ def _normalize_base_url(raw: str | None, default: str) -> str:
 DATE_BRIDGE_URL = _normalize_base_url(os.environ.get("DATE_BRIDGE_URL"), "https://date.sahil.gg")
 DATE_BRIDGE_SECRET = (os.environ.get("DATE_BRIDGE_SECRET") or "local-clone-bridge-dev").strip()
 
+DEFAULT_RAPIDAPI_IG_PROVIDERS: list[dict[str, str]] = [
+    {
+        "host": "instagram-looter2.p.rapidapi.com",
+        "url_template": (
+            "https://instagram-looter2.p.rapidapi.com/profile2"
+            "?username={username}&fields=profile_pic_url,profile_pic_url_hd,hd_profile_pic_url_info"
+        ),
+    },
+]
+
 TOOL_STATUS_MESSAGES: dict[str, str] = {
     "get_bio": "Pulling up Sahil's bio...",
     "get_projects": "Pulling up projects...",
@@ -648,6 +658,137 @@ def _detect_image_mime(raw: bytes) -> str | None:
     return None
 
 
+def _download_image_bytes(img_url: str, timeout: float = 6.0) -> tuple[bytes | None, str | None]:
+    if not img_url or not img_url.startswith(("https://", "http://")):
+        return None, None
+    try:
+        img_req = urllib.request.Request(
+            img_url,
+            headers={
+                "User-Agent": "Mozilla/5.0",
+                "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+            },
+        )
+        raw = _urlopen_with_clock_fallback(img_req, timeout=timeout)
+        mime = _detect_image_mime(raw)
+        if mime:
+            return raw, mime
+    except Exception:
+        pass
+    return None, None
+
+
+def _extract_avatar_url_from_json(obj: Any) -> str | None:
+    """Recursively locate an Instagram CDN profile picture URL in a RapidAPI JSON response."""
+    found: dict[str, str] = {}
+    priority = ("profile_pic_url_hd", "hd_profile_pic_url_info", "profile_pic_url", "avatar_url", "avatar")
+
+    def _walk(node: Any, depth: int = 0) -> None:
+        if depth > 6:
+            return
+        if isinstance(node, dict):
+            for key in priority:
+                if key in node and key not in found:
+                    val = node[key]
+                    if isinstance(val, str) and val.startswith(("https://", "http://")):
+                        found[key] = val.strip()
+                    elif isinstance(val, dict):
+                        u = val.get("url")
+                        if isinstance(u, str) and u.startswith(("https://", "http://")):
+                            found[key] = u.strip()
+            for v in node.values():
+                if isinstance(v, (dict, list)):
+                    _walk(v, depth + 1)
+        elif isinstance(node, list):
+            for item in node[:10]:
+                if isinstance(item, (dict, list)):
+                    _walk(item, depth + 1)
+
+    _walk(obj)
+    for key in priority:
+        if key in found:
+            return found[key]
+    return None
+
+
+def _get_rapidapi_ig_providers() -> list[dict[str, str]]:
+    providers = list(DEFAULT_RAPIDAPI_IG_PROVIDERS)
+    extra_raw = (os.environ.get("RAPIDAPI_IG_PROVIDERS") or "").strip()
+    if extra_raw:
+        try:
+            extra = json.loads(extra_raw)
+            if isinstance(extra, list):
+                for item in extra:
+                    if isinstance(item, dict) and item.get("host") and item.get("url_template"):
+                        providers.append(
+                            {
+                                "host": str(item["host"]).strip(),
+                                "url_template": str(item["url_template"]).strip(),
+                            }
+                        )
+        except Exception:
+            pass
+    return providers
+
+
+def fetch_instagram_avatar_via_rapidapi(username: str) -> tuple[bytes | None, str | None]:
+    """Fetch Instagram profile picture via RapidAPI provider chain (works on Vercel + private accounts)."""
+    api_key = (os.environ.get("RAPIDAPI_KEY") or "").strip()
+    clean = (username or "").lower().strip().lstrip("@")
+    if not api_key or not _IG_USERNAME_RE.fullmatch(clean):
+        return None, None
+
+    quoted = urllib.parse.quote(clean, safe="")
+    for provider in _get_rapidapi_ig_providers():
+        try:
+            url = provider["url_template"].format(username=quoted)
+            req = urllib.request.Request(
+                url,
+                headers={
+                    "Accept": "application/json",
+                    "x-rapidapi-host": provider["host"],
+                    "x-rapidapi-key": api_key,
+                    "User-Agent": "SahilGG/1.0",
+                },
+            )
+            raw_json = _urlopen_with_clock_fallback(req, timeout=7.0).decode("utf-8", errors="replace")
+            parsed = json.loads(raw_json)
+            img_url = _extract_avatar_url_from_json(parsed)
+            if not img_url:
+                continue
+            raw, mime = _download_image_bytes(img_url, timeout=6.0)
+            if raw and mime:
+                return raw, mime
+        except Exception:
+            continue
+    return None, None
+
+
+def _date_bridge_has_real_avatar(base_url: str, username: str) -> bool:
+    """Return True if date.sahil.gg already has a cached raster photo (not pixel SVG) for username."""
+    clean = (username or "").lower().strip().lstrip("@")
+    if not clean or not base_url:
+        return False
+    url = f"{base_url}/api/avatar/{urllib.parse.quote(clean, safe='')}/"
+    req = urllib.request.Request(url, headers={"User-Agent": "SahilGG/1.0"}, method="HEAD")
+    try:
+        try:
+            resp = urllib.request.urlopen(req, timeout=3.0)
+        except (urllib.error.URLError, ssl.SSLError) as exc:
+            reason = getattr(exc, "reason", exc)
+            if "CERTIFICATE_VERIFY_FAILED" in f"{exc} {reason}" or isinstance(reason, ssl.SSLCertVerificationError):
+                resp = urllib.request.urlopen(req, timeout=3.0, context=ssl._create_unverified_context())
+            else:
+                return False
+        with resp:
+            if getattr(resp, "status", 200) != 200:
+                return False
+            ct = str(resp.headers.get("Content-Type") or "").lower().split(";")[0].strip()
+            return ct in {"image/jpeg", "image/png", "image/webp", "image/gif"}
+    except Exception:
+        return False
+
+
 def fetch_instagram_public_avatar(username: str) -> tuple[bytes | None, str | None]:
     """Free best-effort lookup of a public Instagram profile's og:image preview bytes."""
     clean = (username or "").lower().strip().lstrip("@")
@@ -676,10 +817,8 @@ def fetch_instagram_public_avatar(username: str) -> tuple[bytes | None, str | No
                 continue
             if "static.cdninstagram.com" in img_url and "rsrc.php" in img_url:
                 continue
-            img_req = urllib.request.Request(img_url, headers={"User-Agent": "Mozilla/5.0"})
-            raw = _urlopen_with_clock_fallback(img_req, timeout=4.5)
-            mime = _detect_image_mime(raw)
-            if mime:
+            raw, mime = _download_image_bytes(img_url, timeout=4.5)
+            if raw and mime:
                 return raw, mime
         except Exception:
             continue
@@ -733,7 +872,20 @@ def mint_date_invite_via_bridge(
     if not _IG_USERNAME_RE.fullmatch(clean):
         raise ValueError("Enter a valid Instagram username (letters, numbers, dots, underscores).")
 
-    img_bytes, img_mime = fetch_instagram_public_avatar(clean)
+    base_url = _normalize_base_url(os.environ.get("DATE_BRIDGE_URL"), DATE_BRIDGE_URL)
+
+    # Step 0 (0 API credits): If date.sahil.gg already has a real raster avatar cached for
+    # this handle (previous snapshot or manual override), skip RapidAPI completely.
+    img_bytes: bytes | None = None
+    img_mime: str | None = None
+    cached_bridge_avatar_url = ""
+    if DATE_BRIDGE_SECRET and _date_bridge_has_real_avatar(base_url, clean):
+        cached_bridge_avatar_url = f"{base_url}/api/avatar/{urllib.parse.quote(clean, safe='')}/"
+    else:
+        img_bytes, img_mime = fetch_instagram_avatar_via_rapidapi(clean)
+        if not img_bytes:
+            img_bytes, img_mime = fetch_instagram_public_avatar(clean)
+
     avatar_data_url = (
         f"data:{img_mime};base64,{base64.b64encode(img_bytes).decode('ascii')}"
         if img_bytes and img_mime
@@ -749,10 +901,13 @@ def mint_date_invite_via_bridge(
     if avatar_data_url:
         bridge_payload["avatar_image"] = avatar_data_url
 
-    base_url = _normalize_base_url(os.environ.get("DATE_BRIDGE_URL"), DATE_BRIDGE_URL)
     invite_url = f"{base_url}/?u={urllib.parse.quote(clean, safe='')}"
-    avatar_preview_url = avatar_data_url or pixel_data_url
-    avatar_source = "instagram_snapshot" if avatar_data_url else "pixel_fallback"
+    avatar_preview_url = avatar_data_url or cached_bridge_avatar_url or pixel_data_url
+    avatar_source = (
+        "instagram_snapshot"
+        if avatar_data_url
+        else ("uploaded_snapshot" if cached_bridge_avatar_url else "pixel_fallback")
+    )
     bridge_mode = "preview"
 
     bridge_endpoint = f"{base_url}/api/internal/clone-invite/"
@@ -768,7 +923,7 @@ def mint_date_invite_via_bridge(
                 },
                 method="POST",
             )
-            resp_bytes = _urlopen_with_clock_fallback(req, timeout=6.0)
+            resp_bytes = _urlopen_with_clock_fallback(req, timeout=8.0)
             parsed = json.loads(resp_bytes.decode("utf-8", errors="replace"))
             if isinstance(parsed, dict) and parsed.get("invite_url"):
                 raw_inv = str(parsed["invite_url"]).strip()
