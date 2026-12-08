@@ -19,7 +19,23 @@
   // -------------------------------------------------------------------------
   // State
   // -------------------------------------------------------------------------
+  function createSessionId() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      return window.crypto.randomUUID();
+    }
+    return `sess_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  async function readJsonSafe(res) {
+    try {
+      return await res.json();
+    } catch {
+      return {};
+    }
+  }
+
   const state = {
+    sessionId: createSessionId(),
     avatarUrl: "/media/photos/me_main.jfif",
     bio: null,
     premadePrompts: [],
@@ -1890,8 +1906,13 @@
                 suggested_activity: data.suggested_activity || "",
               }),
             });
-            const payload = await res.json();
-            if (!res.ok) throw new Error(payload.detail || "Could not mint Date Pass");
+            const payload = await readJsonSafe(res);
+            if (!res.ok) {
+              throw new Error(
+                payload.detail ||
+                  (res.status === 429 ? "Too many requests — try again shortly." : "Could not mint Date Pass")
+              );
+            }
             const ticketSlot = wrap.querySelector("[data-date-ticket-slot]");
             const footerSlot = wrap.querySelector("[data-date-footer-slot]");
             const badge = wrap.querySelector("[data-date-badge]");
@@ -1965,8 +1986,13 @@
               message: msgVal,
             }),
           });
-          const payload = await res.json();
-          if (!res.ok) throw new Error(payload.detail || "Could not sign guestbook");
+          const payload = await readJsonSafe(res);
+          if (!res.ok) {
+            throw new Error(
+              payload.detail ||
+                (res.status === 429 ? "Too many requests — try again shortly." : "Could not sign guestbook")
+            );
+          }
           if (listEl) listEl.innerHTML = renderGuestbookEntriesHtml(payload.entries || []);
           const total = Number(payload.total_count || 0);
           if (countEl) countEl.textContent = `${total} ${total === 1 ? "note" : "notes"}`;
@@ -2021,10 +2047,15 @@
           const res = await fetch("/api/compare-lora", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ prompt: clean }),
+            body: JSON.stringify({ prompt: clean, session_id: state.sessionId }),
           });
-          const payload = await res.json();
-          if (!res.ok) throw new Error(payload.detail || "Comparison failed");
+          const payload = await readJsonSafe(res);
+          if (!res.ok) {
+            throw new Error(
+              payload.detail ||
+                (res.status === 429 ? "Too many requests — try again shortly." : "Comparison failed")
+            );
+          }
           if (baseEl) baseEl.innerHTML = renderBubbleLinesHtml(payload.base_reply, "diff-dm-bubble is-base");
           if (loraEl) loraEl.innerHTML = renderBubbleLinesHtml(payload.lora_reply, "diff-dm-bubble is-lora");
           if (baseMeta) baseMeta.textContent = `${payload.base_ms}ms · OFF`;
@@ -2095,8 +2126,13 @@
               history: includeSummary ? state.history.slice(-6) : [],
             }),
           });
-          const payload = await res.json();
-          if (!res.ok) throw new Error(payload.detail || "Could not send ping");
+          const payload = await readJsonSafe(res);
+          if (!res.ok) {
+            throw new Error(
+              payload.detail ||
+                (res.status === 429 ? "Too many requests — try again shortly." : "Could not send ping")
+            );
+          }
           const channels = (payload.delivered_via || ["sqlite"]).filter((c) => c !== "sqlite");
           const viaStr = channels.length ? `Sent live via ${channels.join(" + ")} & logged!` : "Ping saved to Sahil's inbox!";
           form.reset();
@@ -2144,10 +2180,15 @@
           const res = await fetch("/api/turing/round", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ seen_ids: seenIds }),
+            body: JSON.stringify({ seen_ids: seenIds, session_id: state.sessionId }),
           });
-          const round = await res.json();
-          if (!res.ok) throw new Error(round.detail || "Could not load round");
+          const round = await readJsonSafe(res);
+          if (!res.ok) {
+            throw new Error(
+              round.detail ||
+                (res.status === 429 ? "Too many requests — try again shortly." : "Could not load round")
+            );
+          }
           if (round.round_id) seenIds.push(round.round_id);
 
           const turns = round.context_turns || [{ role: "user", bubbles: round.prompt_bubbles || [] }];
@@ -2569,11 +2610,20 @@
           skip_router: skipRouter,
           skip_voice: skipVoice,
           card_event_context: cardEventContext,
+          session_id: state.sessionId,
         }),
       });
 
       if (!response.ok || !response.body) {
-        throw new Error(`Server returned HTTP ${response.status}`);
+        const errBody = await readJsonSafe(response);
+        const httpErr = new Error(
+          errBody.detail ||
+            (response.status === 429
+              ? "Whoa slow down — too many messages right now. Try again in a bit."
+              : `Server returned HTTP ${response.status}`)
+        );
+        httpErr.status = response.status;
+        throw httpErr;
       }
 
       const reader = response.body.getReader();
@@ -2658,18 +2708,22 @@
     } catch (err) {
       if (err.name !== "AbortError") {
         const msg = String(err.message || "");
-        const looksCold =
-          state.appMode === "vllm" &&
-          (!state.gpuWarm || /504|502|503|timeout|failed to fetch|network/i.test(msg));
-        if (looksCold) {
-          startColdStartPolling();
-          showInlineError(
-            "Sahil's GPU is still cold-starting (~1–2 min on first boot). Hang tight until the banner clears, then hit Retry!",
-            () => sendTurn(bubbles, premadeTool, premadeArgs, opts),
-            true
-          );
+        if (err.status === 429) {
+          showInlineError(msg);
         } else {
-          showInlineError(`Connection issue: ${msg}`);
+          const looksCold =
+            state.appMode === "vllm" &&
+            (!state.gpuWarm || /504|502|503|timeout|failed to fetch|network/i.test(msg));
+          if (looksCold) {
+            startColdStartPolling();
+            showInlineError(
+              "Sahil's GPU is still cold-starting (~1–2 min on first boot). Hang tight until the banner clears, then hit Retry!",
+              () => sendTurn(bubbles, premadeTool, premadeArgs, opts),
+              true
+            );
+          } else {
+            showInlineError(`Connection issue: ${msg}`);
+          }
         }
       }
     } finally {
@@ -2828,6 +2882,7 @@
     if (window.PixelSahil) window.PixelSahil.reset();
     setActiveSidebarItem(null);
     closeMobileSidebar();
+    state.sessionId = createSessionId();
     state.history = [];
     state.shownCards = new Set();
     state.isStreaming = false;

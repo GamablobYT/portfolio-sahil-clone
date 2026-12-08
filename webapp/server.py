@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hmac
 import html as html_lib
 import json
 import mimetypes
@@ -49,12 +50,13 @@ if str(WEBAPP_DIR) not in sys.path:
     sys.path.insert(0, str(WEBAPP_DIR))
 
 import uvicorn
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 import guestbook
+import telemetry
 import tools
 
 # Ensure Windows serves .jfif with the proper image MIME type
@@ -1563,6 +1565,7 @@ class ChatRequest(BaseModel):
     skip_router: bool = False
     card_event_context: str | None = None
     skip_voice: bool = False
+    session_id: str = ""
 
 
 class GuestbookCreateRequest(BaseModel):
@@ -1579,6 +1582,7 @@ class DateInviteRequest(BaseModel):
 
 class CompareLoraRequest(BaseModel):
     prompt: str
+    session_id: str = ""
 
 
 class PingSahilRequest(BaseModel):
@@ -1592,6 +1596,7 @@ class PingSahilRequest(BaseModel):
 
 class TuringRoundRequest(BaseModel):
     seen_ids: list[str] = Field(default_factory=list)
+    session_id: str = ""
 
 
 _ALWAYS_EMIT_CARD_TYPES = {
@@ -1695,7 +1700,10 @@ def create_app(
         return tools.get_app_config(mode=engine.mode)
 
     @app.post("/api/warmup")
-    async def warmup_endpoint() -> dict[str, Any]:
+    async def warmup_endpoint(request: Request) -> dict[str, Any]:
+        await asyncio.to_thread(
+            telemetry.enforce_rate_limit, request, "warmup", friendly_label="warmup checks"
+        )
         warm = True
         if isinstance(engine, RemoteModalEngine):
             # Await briefly so Vercel doesn't freeze a background thread before Modal receives the wakeup!
@@ -1703,9 +1711,12 @@ def create_app(
         return {"ok": True, "warm": warm, "mode": engine.mode}
 
     @app.get("/api/media")
-    async def get_media(q: str, kind: str = "shows") -> dict[str, Any]:
+    async def get_media(request: Request, q: str, kind: str = "shows") -> dict[str, Any]:
         if not q or not q.strip():
             raise HTTPException(status_code=400, detail="Missing query parameter 'q'.")
+        await asyncio.to_thread(
+            telemetry.enforce_rate_limit, request, "media", friendly_label="media lookups"
+        )
         return await asyncio.to_thread(resolve_media_sync, q, kind)
 
     @app.get("/api/guestbook")
@@ -1715,7 +1726,10 @@ def create_app(
         return {"entries": entries, "total_count": total}
 
     @app.post("/api/guestbook")
-    async def create_guestbook_entry(req: GuestbookCreateRequest) -> dict[str, Any]:
+    async def create_guestbook_entry(req: GuestbookCreateRequest, request: Request) -> dict[str, Any]:
+        await asyncio.to_thread(
+            telemetry.enforce_rate_limit, request, "guestbook", friendly_label="guestbook posts"
+        )
         try:
             entry = await asyncio.to_thread(
                 guestbook.add_entry, req.name, req.message, req.handle, req.vibe
@@ -1727,7 +1741,10 @@ def create_app(
         return {"entry": entry, "entries": entries, "total_count": total}
 
     @app.post("/api/date-invite")
-    async def mint_date_invite_endpoint(req: DateInviteRequest) -> dict[str, Any]:
+    async def mint_date_invite_endpoint(req: DateInviteRequest, request: Request) -> dict[str, Any]:
+        await asyncio.to_thread(
+            telemetry.enforce_rate_limit, request, "date_invite", friendly_label="date pass requests"
+        )
         try:
             return await asyncio.to_thread(
                 tools.mint_date_invite_via_bridge,
@@ -1738,14 +1755,39 @@ def create_app(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/api/compare-lora")
-    async def compare_lora_endpoint(req: CompareLoraRequest) -> dict[str, Any]:
+    async def compare_lora_endpoint(req: CompareLoraRequest, request: Request) -> dict[str, Any]:
+        await asyncio.to_thread(
+            telemetry.enforce_rate_limit, request, "compare_lora", friendly_label="LoRA comparisons"
+        )
         prompt_text = (req.prompt or "").strip()[:240]
         if not prompt_text:
             raise HTTPException(status_code=400, detail="Enter a prompt to compare.")
-        return await asyncio.to_thread(engine.generate_comparison, prompt_text)
+        t0 = time.perf_counter()
+        result = await asyncio.to_thread(engine.generate_comparison, prompt_text)
+        client_ip = telemetry.get_client_ip(request)
+        country, city = telemetry.get_client_geo(request)
+        await asyncio.to_thread(
+            telemetry.log_chat_event,
+            user_message=prompt_text,
+            assistant_reply=json.dumps(
+                {"base": result.get("base_reply", ""), "lora": result.get("lora_reply", "")},
+                ensure_ascii=False,
+            ),
+            endpoint="compare_lora",
+            session_id=req.session_id,
+            client_ip=client_ip,
+            country=country,
+            city=city,
+            mode=engine.mode,
+            latency_ms=int((time.perf_counter() - t0) * 1000),
+        )
+        return result
 
     @app.post("/api/ping-sahil")
-    async def ping_sahil_endpoint(req: PingSahilRequest) -> dict[str, Any]:
+    async def ping_sahil_endpoint(req: PingSahilRequest, request: Request) -> dict[str, Any]:
+        await asyncio.to_thread(
+            telemetry.enforce_rate_limit, request, "ping_sahil", friendly_label="pings"
+        )
         summary = ""
         if req.include_chat_summary and req.history:
             snippet_lines = []
@@ -1768,7 +1810,10 @@ def create_app(
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/api/turing/round")
-    async def turing_round_endpoint(req: TuringRoundRequest) -> dict[str, Any]:
+    async def turing_round_endpoint(req: TuringRoundRequest, request: Request) -> dict[str, Any]:
+        await asyncio.to_thread(
+            telemetry.enforce_rate_limit, request, "turing_round", friendly_label="Turing Test rounds"
+        )
         rounds = tools.load_turing_rounds()
         if not rounds:
             raise HTTPException(status_code=404, detail="No curated Turing Test rounds found.")
@@ -1779,7 +1824,22 @@ def create_app(
             {"role": "user", "bubbles": [str(b) for b in chosen.get("prompt_bubbles", [])]}
         ]
         real_reply = str(chosen["real_reply"]).strip()
+        t0 = time.perf_counter()
         clone_reply = await asyncio.to_thread(engine.generate_turing_clone, context_turns)
+        client_ip = telemetry.get_client_ip(request)
+        country, city = telemetry.get_client_geo(request)
+        await asyncio.to_thread(
+            telemetry.log_chat_event,
+            user_message=f"[{chosen.get('tag', 'DM')}] {chosen.get('id', '')}",
+            assistant_reply=clone_reply,
+            endpoint="turing_round",
+            session_id=req.session_id,
+            client_ip=client_ip,
+            country=country,
+            city=city,
+            mode=engine.mode,
+            latency_ms=int((time.perf_counter() - t0) * 1000),
+        )
         real_is_a = random.choice([True, False])
         return {
             "round_id": chosen.get("id", ""),
@@ -1791,8 +1851,34 @@ def create_app(
             "total_pool": len(rounds),
         }
 
+    @app.get("/api/admin/logs")
+    async def get_admin_chat_logs(
+        request: Request,
+        limit: int = 50,
+        offset: int = 0,
+        endpoint: str | None = None,
+        session_id: str | None = None,
+        secret: str | None = None,
+    ) -> dict[str, Any]:
+        expected = (os.environ.get("ADMIN_LOGS_SECRET") or "").strip()
+        if not expected:
+            raise HTTPException(status_code=404, detail="Not found.")
+        auth_header = (request.headers.get("authorization") or "").strip()
+        bearer = auth_header[7:].strip() if auth_header.lower().startswith("bearer ") else ""
+        provided = bearer or (secret or "").strip()
+        if not provided or not hmac.compare_digest(provided, expected):
+            raise HTTPException(status_code=401, detail="Unauthorized.")
+        logs = await asyncio.to_thread(
+            telemetry.list_chat_logs,
+            limit=limit,
+            offset=offset,
+            endpoint=endpoint,
+            session_id=session_id,
+        )
+        return {"count": len(logs), "logs": logs}
+
     @app.post("/api/chat")
-    async def chat_endpoint(req: ChatRequest) -> StreamingResponse:
+    async def chat_endpoint(req: ChatRequest, request: Request) -> StreamingResponse:
         raw_bubbles: list[str] = []
         if req.bubbles:
             raw_bubbles = [b.strip() for b in req.bubbles if b and b.strip()]
@@ -1802,11 +1888,30 @@ def create_app(
         if not raw_bubbles:
             raise HTTPException(status_code=400, detail="Message cannot be empty.")
 
+        is_instant_card = (
+            req.skip_voice
+            or (
+                req.premade_tool in _INTERACTIVE_WAIT_TOOLS
+                and not (req.premade_tool == "create_date_invite" and (req.premade_args or {}).get("instagram_username"))
+            )
+        )
+        await asyncio.to_thread(
+            telemetry.enforce_rate_limit,
+            request,
+            "chat_card" if is_instant_card else "chat",
+            friendly_label="messages",
+        )
+
+        client_ip = telemetry.get_client_ip(request)
+        country, city = telemetry.get_client_geo(request)
         history_dicts = [{"role": m.role, "content": m.content} for m in req.history]
         formatted_user = format_user_bubbles(raw_bubbles)
         joined_user_text = "\n".join(raw_bubbles)
+        turn_t0 = time.perf_counter()
 
         async def event_stream() -> AsyncGenerator[str, None]:
+            executed_names: list[str] = []
+            logged_reactions: list[str] = []
             try:
                 tool_calls: list[dict[str, Any]] = []
                 router_reaction: dict[str, Any] | None = None
@@ -1836,10 +1941,11 @@ def create_app(
                 emitted_react_bubbles: set[int] = set()
                 if router_reaction:
                     emitted_react_bubbles.add(router_reaction["bubble_index"])
+                    if router_reaction.get("emoji"):
+                        logged_reactions.append(str(router_reaction["emoji"]))
                     yield sse_event("reaction", router_reaction)
 
                 context_chunks: list[str] = []
-                executed_names: list[str] = []
                 executed_labels: list[str] = []
                 shown_set = {s.strip().lower() for s in req.shown_cards if s and s.strip()}
                 explicit_reshow = bool(req.premade_tool) or bool(_RE_RESHOW.search(joined_user_text))
@@ -1909,14 +2015,7 @@ def create_app(
 
                 # If the visitor opened an interactive card via a deterministic button, show the card
                 # immediately and wait for them to complete it instead of firing Stage 2 prematurely.
-                is_wait_interactive = (
-                    req.skip_voice
-                    or (
-                        req.premade_tool in _INTERACTIVE_WAIT_TOOLS
-                        and not (req.premade_tool == "create_date_invite" and (req.premade_args or {}).get("instagram_username"))
-                    )
-                )
-                if is_wait_interactive and emitted_any_card:
+                if is_instant_card and emitted_any_card:
                     yield sse_event(
                         "done",
                         {
@@ -1970,6 +2069,7 @@ def create_app(
                             emoji = match.group(2).strip()
                             if emoji and idx not in emitted_react_bubbles:
                                 emitted_react_bubbles.add(idx)
+                                logged_reactions.append(emoji)
                                 return ("reaction", {"bubble_index": idx, "emoji": emoji})
                             return None
                         in_header = False
@@ -2007,6 +2107,21 @@ def create_app(
                     for b in fallback_bubbles:
                         yield sse_event("bubble", {"text": b})
 
+                await asyncio.to_thread(
+                    telemetry.log_chat_event,
+                    user_message=joined_user_text,
+                    assistant_reply=raw_reply,
+                    endpoint="chat",
+                    session_id=req.session_id,
+                    client_ip=client_ip,
+                    country=country,
+                    city=city,
+                    tools_used=executed_names,
+                    reaction=" ".join(logged_reactions),
+                    mode=engine.mode,
+                    latency_ms=int((time.perf_counter() - turn_t0) * 1000),
+                )
+
                 yield sse_event(
                     "done",
                     {
@@ -2015,6 +2130,21 @@ def create_app(
                     },
                 )
             except Exception as exc:
+                await asyncio.to_thread(
+                    telemetry.log_chat_event,
+                    user_message=joined_user_text,
+                    assistant_reply="",
+                    endpoint="chat",
+                    session_id=req.session_id,
+                    client_ip=client_ip,
+                    country=country,
+                    city=city,
+                    tools_used=executed_names,
+                    reaction=" ".join(logged_reactions),
+                    mode=engine.mode,
+                    latency_ms=int((time.perf_counter() - turn_t0) * 1000),
+                    error=str(exc),
+                )
                 yield sse_event("error", {"message": str(exc)})
 
         return StreamingResponse(
